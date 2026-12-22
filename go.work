@@ -91,6 +91,7 @@ use (
 	./services/accessibility-svc
 	./services/service-desk-svc
 	./services/audit-svc
+	./services/eco-social-svc
 	./services/sla-svc
 	./services/governance-svc
 )
