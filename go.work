@@ -94,6 +94,7 @@ use (
 	./services/eco-social-svc
 	./services/infra-security-svc
 	./services/epidemic-tracker-svc
+	./services/intel-network-svc
 	./services/sla-svc
 	./services/governance-svc
 )
