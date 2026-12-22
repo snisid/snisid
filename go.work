@@ -96,6 +96,7 @@ use (
 	./services/epidemic-tracker-svc
 	./services/intel-network-svc
 	./services/gov-policy-svc
+	./services/risk-score-svc
 	./services/sla-svc
 	./services/governance-svc
 )
