@@ -24,8 +24,22 @@ func JWTAuth(publicKey string) gin.HandlerFunc {
 			return
 		}
 
+		if publicKey == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "jwt public key not configured"})
+			return
+		}
+
+		if !strings.HasPrefix(authHeader, "Bearer ") {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing bearer token"})
+			return
+		}
+
 		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
 		token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
+			// Refuse tout algorithme non RSA pour bloquer alg=none et la confusion HS/RS.
+			if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
 			return jwt.ParseRSAPublicKeyFromPEM([]byte(publicKey))
 		})
 

@@ -17,6 +17,14 @@ ed25519
 ed25519.pub
 id_*
 *.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*service-account*.json
+kubeconfig*
+secrets/
+!.env.example
 
 # Logs and Temp
 logs/
@@ -29,3 +37,4 @@ bashs_execution_reports
 node_modules/
 __pycache__/
 .env
+.env.*

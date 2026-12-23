@@ -29,16 +29,24 @@ func (e *PolicyEnforcer) Authorize(ctx context.Context, principal string, action
 		zap.String("resource", resource),
 	)
 
-	// 1. Fetch Adaptive Trust Score
-	// (In prod, signals come from device health, MFA status, etc.)
-	signals := []TrustSignal{
-		{Type: "mfa_strength", Value: 100, Weight: 0.4},
-		{Type: "device_health", Value: 90, Weight: 0.3},
-		{Type: "anomaly_score", Value: 95, Weight: 0.3},
+	// Fail-closed : sans signaux de confiance verifies (MFA, sante de l'appareil,
+	// score d'anomalie), l'acces est refuse. Ne jamais utiliser de valeurs factices.
+	logger.Warn(ctx, "Access DENIED: no verified trust signals supplied",
+		zap.String("principal", principal),
+		zap.String("action", action),
+		zap.String("resource", resource),
+	)
+	return DecisionDeny, nil
+}
+
+// AuthorizeWithSignals evalue la politique avec des signaux reels fournis par les
+// sources de confiance (MFA, MDM, detection d'anomalies). Fail-closed si aucun signal.
+func (e *PolicyEnforcer) AuthorizeWithSignals(ctx context.Context, principal, action, resource string, signals []TrustSignal) (PolicyDecision, error) {
+	if len(signals) == 0 {
+		return DecisionDeny, nil
 	}
 	trust := e.scorer.CalculateScore(ctx, principal, signals)
 
-	// 2. Continuous Policy Evaluation (Mock: OPA logic)
 	if trust.Score < 50 {
 		logger.Warn(ctx, "Access DENIED: Insufficient trust score", zap.Int("score", trust.Score))
 		return DecisionDeny, nil
