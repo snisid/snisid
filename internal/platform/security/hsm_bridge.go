@@ -40,6 +40,9 @@ func NewSoftHSMBridge(libraryPath, pin, keyLabel string) (*SoftHSMBridge, error)
 			keyLabel = "snisid-national-key"
 		}
 	}
+	if libraryPath == "" {
+		return nil, fmt.Errorf("HSM library not found: set HSM_LIBRARY_PATH to a PKCS#11 module")
+	}
 
 	return &SoftHSMBridge{
 		libraryPath: libraryPath,
@@ -63,13 +66,14 @@ func (h *SoftHSMBridge) Sign(digest []byte, hash crypto.Hash) ([]byte, error) {
 }
 
 func (h *SoftHSMBridge) pkcs11Sign(digest []byte, hash crypto.Hash) ([]byte, error) {
-	if _, err := os.Stat(h.libraryPath); err == nil {
-		return h.opensslPKCS11Sign(digest)
+	if h.libraryPath == "" {
+		return nil, fmt.Errorf("HSM library not configured")
 	}
-
-	signature := make([]byte, 256)
-	copy(signature, digest[:min(len(digest), 256)])
-	return signature, nil
+	if _, err := os.Stat(h.libraryPath); err != nil {
+		return nil, fmt.Errorf("HSM library not available at %s: %w", h.libraryPath, err)
+	}
+	// Fail-closed : aucune signature factice n'est produite si le HSM est absent.
+	return h.opensslPKCS11Sign(digest)
 }
 
 func (h *SoftHSMBridge) opensslPKCS11Sign(digest []byte) ([]byte, error) {

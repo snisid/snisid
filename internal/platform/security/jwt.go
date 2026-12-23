@@ -42,24 +42,27 @@ func (s *JWTService) SignToken(subject, role, agency string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(s.secret))
 }
 
+// validMethods liste blanche stricte : empeche les attaques par confusion d'algorithme (alg=none, HS/RS).
+var validMethods = []string{"HS256"}
+
 func (s *JWTService) ParseToken(tokenStr string) (*Claims, error) {
-	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
-		return []byte(s.secret), nil
-	})
-	if err != nil {
-		return nil, err
+	if s.secret == "" {
+		return nil, errors.New("jwt secret is not configured")
 	}
-	claims, ok := token.Claims.(*Claims)
-	if !ok || !token.Valid {
-		return nil, errors.New("invalid token")
-	}
-	return claims, nil
+	return parseTokenWithSecret(s.secret, tokenStr)
 }
 
 func ParseToken(secret, tokenStr string) (*Claims, error) {
+	if secret == "" {
+		return nil, errors.New("jwt secret is not configured")
+	}
+	return parseTokenWithSecret(secret, tokenStr)
+}
+
+func parseTokenWithSecret(secret, tokenStr string) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(token *jwt.Token) (interface{}, error) {
 		return []byte(secret), nil
-	})
+	}, jwt.WithValidMethods(validMethods))
 	if err != nil {
 		return nil, err
 	}
